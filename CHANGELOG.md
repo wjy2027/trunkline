@@ -4,6 +4,26 @@ English · [中文](CHANGELOG-ZH.md)
 
 This project follows Semantic Versioning. Only released capabilities are recorded here; see [README](README.md) for what comes next.
 
+## v0.4.5 — Easier to use: built-in AI assistant, visible prices, config that survives restarts (2026-12-23)
+
+### What's new
+
+- **A built-in AI assistant.** A draggable chat bubble sits in the corner of the page. Ask how a feature works or where to change a setting, and the answer appears as it is written — no waiting for a full block of text. Suggested questions get you started, each answer shows which feature it is based on with a one-click jump to the right settings page, and off-topic questions get clickable related topics instead of made-up answers.
+- **It keeps up with the conversation.** Recent chats survive a page refresh, follow-up questions work in context, and relevant help appears right on the keys, quota and billing pages. You can paste an error screenshot to read its text into the question, or speak instead of type. Pressing Stop stops generation right away with no extra token use, and every answer can be copied or regenerated in one click.
+- **Model pricing is now part of the open-source edition.** Prices are maintained right in the console and take effect immediately. Cost figures now show up in team usage, my bills, my quota and API key views, without needing a separate edition.
+- **Runtime changes survive a restart.** Settings changed while running are saved to the database and restored automatically on startup, for both the built-in database and PostgreSQL. The service still starts if the database is temporarily unavailable.
+- **Clearer playground notice.** The playground now states up front that it uses your login session rather than an API key, so it does not consume key quota; usage is recorded only under My Quota / My Bills.
+
+### Upgrading
+
+- **Upgrading from 0.4.0 runs two small database changes automatically** (both the built-in database and PostgreSQL are covered): one for runtime config, one for model prices. Existing configuration, keys, usage and billing records keep working.
+- Model prices are seeded from the built-in baseline on first upgrade and can be edited any time in the console, with changes taking effect immediately.
+
+### Fixes
+
+- **The assistant no longer exposes internal rule text.** Answers are filtered by role and edition so each user only sees what applies to them.
+- **Everyday questions now get answered.** Expanded synonyms and common phrasings cover questions such as adding tenants or finding logs.
+
 ## v0.4.0 — Choose better: semantic routing, cost savings and built-in governance (2026-12-15)
 
 ### Highlights

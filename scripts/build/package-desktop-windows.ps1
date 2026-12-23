@@ -116,7 +116,7 @@ if (Test-Path $RT_STASH) {
 if (-not (Test-Path $RUNTIME)) {
     Info "jlink 生成宽模块 runtime（约 1-2 分钟）..."
     & $JLINK --add-modules $MODULES --module-path (Join-Path $JavaHome "jmods") `
-        --output $RUNTIME --strip-debug --no-header-files --no-man-pages --compress=2
+        --output $RUNTIME --strip-debug --no-header-files --no-man-pages --compress=zip-6
     if ($LASTEXITCODE -ne 0) { Err "jlink 失败"; exit 1 }
 }
 Ok "runtime 就绪"

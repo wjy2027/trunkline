@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/当前版本-0.4.0-blue?style=flat-square" alt="版本 0.4.0">
+  <img src="https://img.shields.io/badge/当前版本-0.4.5-blue?style=flat-square" alt="版本 0.4.5">
   <img src="https://img.shields.io/badge/开源协议-Apache--2.0-green?style=flat-square" alt="Apache 2.0">
 </p>
 
@@ -49,9 +49,9 @@
 - **智能** —— 自动帮您挑模型、省钱、省时间；
 - **安全** —— 权限、脱敏、留痕都在，让企业放心用。
 
-## 现在已经能用（v0.4.0）
+## 现在已经能用（v0.4.5）
 
-Trunkline 不是概念演示。下面这些能力在 **0.4.0 版本里已经可以实际使用**：
+Trunkline 不是概念演示。下面这些能力在 **0.4.5 版本里已经可以实际使用**：
 
 **日常调用，一个入口就够了**
 - 不管模型在您自己的机器上还是云端，应用只认一个地址；已经用 OpenAI 方式写好的程序，把连接地址换成 Trunkline 就能跑，原来的代码基本不用动。
@@ -110,7 +110,7 @@ Trunkline 不是概念演示。下面这些能力在 **0.4.0 版本里已经可�
 
 ## 整体规划
 
-下面是 Trunkline 的整体规划。其中不少能力在 0.4.0 已经可用（见上一节）；标着「待补 / 待建 / 规划中」的，是后续版本要补齐的部分。
+下面是 Trunkline 的整体规划。其中不少能力在 0.4.5 已经可用（见上一节）；标着「待补 / 待建 / 规划中」的，是后续版本要补齐的部分。
 
 ### 一、易用层：配得快
 
@@ -150,7 +150,7 @@ Trunkline 不是概念演示。下面这些能力在 **0.4.0 版本里已经可�
 | MCP / 工具网关 | 把各种工具能力统一接进来 | 待建 |
 | 多语言 SDK / 开放 API | 各种编程语言都能方便地接入 | 规划中 |
 
-> 以上「目前进度」是 0.4.0 版本的实际状况，会随版本更新。
+> 以上「目前进度」是 0.4.5 版本的实际状况，会随版本更新。
 
 ## 怎么装、怎么开始用
 
@@ -167,12 +167,12 @@ Windows、macOS、Linux 都有现成安装包，**运行需要的环境已经打
 
 | 您的电脑 | 下载这个文件 | 怎么打开 |
 |---------|-------------|---------|
-| Windows（多数台式机 / 笔记本，x64） | `Trunkline-0.4.0-win-x64-portable.zip` | 解压后双击 `Trunkline.exe` |
-| Windows（骁龙 Copilot+ PC、Surface 等 ARM 机型） | `Trunkline-0.4.0-win-arm64-portable.zip` | 解压后双击 `启动.bat` |
-| Mac（Apple 芯片 M1/M2/M3/M4） | `Trunkline-0.4.0-macos-arm64.tar.gz` | 解压后双击 `start.command` |
-| Mac（Intel 芯片） | `Trunkline-0.4.0-macos-x64.tar.gz` | 解压后双击 `start.command` |
-| Linux（x64） | `Trunkline-0.4.0-linux-x64.tar.gz` | 解压后运行 `./start.sh` |
-| Linux（ARM / aarch64） | `Trunkline-0.4.0-linux-aarch64.tar.gz` | 解压后运行 `./start.sh` |
+| Windows（多数台式机 / 笔记本，x64） | `Trunkline-0.4.5-win-x64-portable.zip` | 解压后双击 `Trunkline.exe` |
+| Windows（骁龙 Copilot+ PC、Surface 等 ARM 机型） | `Trunkline-0.4.5-win-arm64-portable.zip` | 解压后双击 `启动.bat` |
+| Mac（Apple 芯片 M1/M2/M3/M4） | `Trunkline-0.4.5-macos-arm64.tar.gz` | 解压后双击 `start.command` |
+| Mac（Intel 芯片） | `Trunkline-0.4.5-macos-x64.tar.gz` | 解压后双击 `start.command` |
+| Linux（x64） | `Trunkline-0.4.5-linux-x64.tar.gz` | 解压后运行 `./start.sh` |
+| Linux（ARM / aarch64） | `Trunkline-0.4.5-linux-aarch64.tar.gz` | 解压后运行 `./start.sh` |
 
 > **不知道自己电脑是哪种？** Windows 打开「设置 → 系统 → 关于」看"系统类型"；Mac 点左上角苹果图标 →「关于本机」，Apple 芯片会写明是 M 系列。
 
@@ -198,15 +198,15 @@ Windows、macOS、Linux 都有现成安装包，**运行需要的环境已经打
 docker run -d --name trunkline -p 8080:8080 \
   -v trunkline-data:/app/data \
   -e JWT_SECRET="换成您自己的至少32位随机密钥" \
-  ghcr.io/wjy2027/trunkline:0.4.0
+  ghcr.io/wjy2027/trunkline:0.4.5
 ```
 
-> 官方镜像 `ghcr.io/wjy2027/trunkline:0.4.0` 已发布到 GHCR（同时打 `latest` 标签，支持 linux/amd64 与 linux/arm64 双架构）。也可自行构建：`docker build --build-arg VERSION=0.4.0 -f Dockerfile.optimized -t trunkline:0.4.0 .`
+> 官方镜像 `ghcr.io/wjy2027/trunkline:0.4.5` 随发行版推送（支持 linux/amd64 与 linux/arm64 双架构；若镜像尚未就绪，可先按下方命令自行构建）。也可自行构建：`docker build --build-arg VERSION=0.4.5 -f Dockerfile.optimized -t trunkline:0.4.5 .`
 
 **jar 包（服务器已装 Java 17 及以上）**
 
 ```bash
-java -jar trunkline-0.4.0.jar
+java -jar trunkline-0.4.5.jar
 ```
 
 **从源码构建**
@@ -215,7 +215,7 @@ java -jar trunkline-0.4.0.jar
 
 ```bash
 ./mvnw clean package -DskipTests
-java -jar target/trunkline-0.4.0.jar
+java -jar target/trunkline-0.4.5.jar
 ```
 
 **需要多副本部署？** 见 [多副本部署基线](deploy/README.md)：共享数据库 / Redis 前置条件、启动 fail-fast 自检，以及用于拦截配额放大的验收清单。
@@ -255,7 +255,7 @@ java -jar target/trunkline-0.4.0.jar
 | v0.2.0 | 配得更快：模型能力画像、一键创建虚拟模型（已完成） |
 | v0.2.5 | 多副本配置热重载、认证/审计与追踪加固（已完成） |
 | v0.3.0 | 看得更清：智能告警诊断与用量看板（已完成） |
-| v0.4.0 | 选得更准：语义路由、省钱省时、问题缓存（已完成） |
+| v0.4.5 | 选得更准、用得更顺：语义路由、省钱省时、问题缓存、内置 AI 助手（已完成） |
 | v0.5.0 | 守得更牢：防注入、防越权 |
 | v0.6.0 | 更聪明：故障自动降级、新旧模型自动调流量 |
 | v1.0.0 | 更开放：效果评测台、工具网关、多语言 SDK |

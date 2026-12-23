@@ -5,7 +5,7 @@
 # 注意: Distroless 没有 shell，无法使用健康检查命令
 # 建议使用 Kubernetes liveness/readiness probe
 #
-# 构建命令: docker build --build-arg VERSION=0.4.0 -f Dockerfile.distroless -t trunkline:distroless .
+# 构建命令: docker build --build-arg VERSION=0.4.5 -f Dockerfile.distroless -t trunkline:distroless .
 # 运行命令: docker run -p 8080:8080 -e JWT_SECRET=your-secret trunkline:distroless
 # VERSION 必须与 pom.xml 的 project.version 一致（决定 jar 名与镜像 LABEL）。
 

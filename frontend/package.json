@@ -1,6 +1,6 @@
 {
   "name": "trunkline-console",
-  "version": "0.4.0",
+  "version": "0.4.5",
   "type": "module",
   "scripts": {
     "dev": "vite",

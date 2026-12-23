@@ -4,7 +4,7 @@
 #
 # 构建时必须传 --build-arg VERSION=<pom 版本>，VERSION 同时决定 COPY 的 jar 名与镜像 LABEL；
 # 不传会让 COPY target/trunkline-.jar 直接失败（早失败优于静默选错 jar）。
-# 例：docker build --build-arg VERSION=0.4.0 -t trunkline:0.4.0 .
+# 例：docker build --build-arg VERSION=0.4.5 -t trunkline:0.4.5 .
 
 # =============================================================================
 # 阶段 1: 提取 Spring Boot 分层内容

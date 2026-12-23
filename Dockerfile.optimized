@@ -2,7 +2,7 @@
 # 多阶段构建 + Alpine 基础镜像 + Spring Boot 分层
 # 镜像大小: ~200MB (比标准版减少 40%+)
 #
-# 构建命令: docker build --build-arg VERSION=0.4.0 -f Dockerfile.optimized -t trunkline:optimized .
+# 构建命令: docker build --build-arg VERSION=0.4.5 -f Dockerfile.optimized -t trunkline:optimized .
 # 运行命令: docker run -p 8080:8080 -e JWT_SECRET=your-secret trunkline:optimized
 # VERSION 必须与 pom.xml 的 project.version 一致（决定 jar 名与镜像 LABEL）。
 
