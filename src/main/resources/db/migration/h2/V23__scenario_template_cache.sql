@@ -1,0 +1,17 @@
+-- V23：场景模板 cache 段持久化列（v0.5.0 W4.2 落地修复）
+--
+-- 背景：v0.5.0 模板市场扩容给 low-cost-chat / internal-compliance 内置模板
+-- 新增了 cache 段（W4.2：exact 子键走 ResponseCacheService.updateRuntimeConfig
+-- 既有热改写链落地）。实测发现：scenario_template 表只有 selection_json /
+-- pool_json / rules_json 三段列，cache 段入库即丢、读库不回——种子补种写入的
+-- cache 在「种子 JSON → DB → 模板对象」往返后消失，apply 时 cache 为 null，
+-- 缓存配置从未真正落地。单测全绿是因为直接用内存模板对象，未覆盖 DB 往返。
+--
+-- 本迁移为 scenario_template 增加 cache_json TEXT 列，与 selection/pool/rules
+-- 三段同构存储；读写链（ScenarioTemplateAdminService / DbTemplateProvider /
+-- TemplateAdminView）同步回填，模板管理界面与 apply 预览从此能看到并落地 cache 段。
+--
+-- 存量兼容：ALTER TABLE ADD COLUMN 对存量行填 NULL，读链按「无 cache 段」
+-- 处理（行为与修复前完全一致），不回写不补种（内置模板 cache 段随下一次
+-- syncBuiltin 新增 id 或人工 PUT 覆盖时写入）。
+alter table scenario_template add column if not exists cache_json text;

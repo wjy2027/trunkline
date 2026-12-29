@@ -77,16 +77,23 @@ public enum AuditEventType {
 
     // 系统事件
     SYSTEM_CLEANUP,         // 系统清理
-    SYSTEM_MAINTENANCE;     // 系统维护
+    SYSTEM_MAINTENANCE,     // 系统维护
+
+    // 注入 / 输出安全（G10 / W3，v0.5.0 守得更牢，V22 入落库白名单）
+    INJECTION_DETECTION,    // 注入检测命中（原字符串落库失真回落 SYSTEM_MAINTENANCE，本版修复）
+    RESPONSE_SANITIZATION,  // 响应脱敏命中（同上失真，本版修复）
+    OUTPUT_MODERATION_HIT;  // 输出扫描命中（W3，默认关灰度）
 
     /**
      * 可落 security_audit.event_type 列的事件类型全集。
      *
      * <p>必须与两库 db/migration 目录下 V3__audit_event_type_whitelist.sql、
-     * V7__login_guard_config.sql 与 V14__audit_event_type_expansion.sql
-     * （h2 的 enum 值集 / postgres 的 check 约束）保持一致（当前 31 项）。
-     * V1 基线保持 v0.1.0 发布时的 17 项不动，扩容由 V3（17→19）、V7（19→22）
-     * 与 V14（22→31）增量迁移承载，避免存量库 Flyway checksum 失配。其余枚举值——身份生命周期、SCIM、KMS、
+     * V7__login_guard_config.sql、V14__audit_event_type_expansion.sql 与
+     * V22__security_event_type_expansion.sql
+     * （h2 的 enum 值集 / postgres 的 check 约束）保持一致（当前 34 项）。
+     * V1 基线保持 v0.1.0 发布时的 17 项不动，扩容由 V3（17→19）、V7（19→22）、
+     * V14（22→31）与 V22（31→34）增量迁移承载，避免存量库 Flyway checksum 失配。
+     * 其余枚举值——身份生命周期、SCIM、KMS、
      * 审批以及 DATA_ERASURE——走 B1 哈希审计链（eventType 为字符串，落
      * canonicalJson），不写入该列。若把它们塞进该表的 IN 查询参数，H2 enum 列会报
      * SQL 22030 Value not permitted for column（表现为审计查询端点 500）。</p>
@@ -103,7 +110,8 @@ public enum AuditEventType {
             FULL_CONTENT_ACCESS, MONITORING_CONFIG_CHANGED,
             SLA_BOOTSTRAP_ISSUED, SLA_BOOTSTRAP_CONSUMED, SLA_REFRESH,
             SLA_CREDENTIAL_REVOKED, SLA_ACCOUNT_CREATED,
-            SLA_ACCOUNT_DISABLED, SLA_ACCOUNT_ENABLED);
+            SLA_ACCOUNT_DISABLED, SLA_ACCOUNT_ENABLED,
+            INJECTION_DETECTION, RESPONSE_SANITIZATION, OUTPUT_MODERATION_HIT);
 
     /** 该类型是否可落 security_audit.event_type 列。 */
     public static boolean isPersistable(AuditEventType type) {
@@ -112,7 +120,7 @@ public enum AuditEventType {
 
     /**
      * 归一化审计查询的 eventTypes 参数：
-     * null/空 → 全部可落库类型（等价“不过滤”，因为本表只可能存这 31 类）；
+     * null/空 → 全部可落库类型（等价“不过滤”，因为本表只可能存这 34 类）；
      * 非空 → 剔除不可落库类型；返回空列表表示请求的类型均不在本表，调用方应直接返回空结果。
      */
     public static List<AuditEventType> normalizeForQuery(List<AuditEventType> requested) {

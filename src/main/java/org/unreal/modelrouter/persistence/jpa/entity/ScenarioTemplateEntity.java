@@ -56,6 +56,13 @@ public class ScenarioTemplateEntity {
     @Column(name = "rules_json", columnDefinition = "TEXT")
     private String rulesJson;
 
+    /**
+     * cache 段整段 JSON（V23，v0.5.0 W4.2）：exact 子键走响应缓存热改写链，
+     * semantic 子键仅建议值不落地。存量行 NULL，读链按「无 cache 段」处理。
+     */
+    @Column(name = "cache_json", columnDefinition = "TEXT")
+    private String cacheJson;
+
     @Column(name = "source", nullable = false)
     private String source;
 

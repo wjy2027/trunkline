@@ -33,6 +33,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.unreal.modelrouter.auth.security.audit.SecurityAuditService;
 import org.unreal.modelrouter.auth.security.model.SecurityAuditEvent;
+import org.unreal.modelrouter.common.dto.AuditEventType;
 import org.unreal.modelrouter.common.util.IpUtils;
 
 import reactor.core.publisher.Mono;
@@ -176,7 +177,7 @@ public class InjectionDetectionFilter implements WebFilter, Ordered {
                 .map(InjectionRule::getCategory).distinct().collect(Collectors.joining(","));
         final SecurityAuditEvent event = SecurityAuditEvent.builder()
                 .eventId(UUID.randomUUID().toString())
-                .eventType("INJECTION_DETECTION")
+                .eventType(AuditEventType.INJECTION_DETECTION.name())
                 .clientIp(IpUtils.getClientIp(request))
                 .userAgent(request.getHeaders().getFirst("User-Agent"))
                 .timestamp(LocalDateTime.now())

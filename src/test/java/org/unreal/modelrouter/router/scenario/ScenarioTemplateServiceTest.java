@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.unreal.modelrouter.common.cluster.ClusterEventBus;
 import org.unreal.modelrouter.persistence.jpa.repository.ScenarioTemplateRepository;
+import org.unreal.modelrouter.router.cache.ResponseCacheService;
 import org.unreal.modelrouter.router.capability.ModelCapabilityProfile;
 import org.unreal.modelrouter.router.capability.ModelCapabilityProfileService;
 import org.unreal.modelrouter.router.model.ModelRouterProperties;
@@ -58,23 +59,33 @@ class ScenarioTemplateServiceTest {
     private final ScenarioTemplateRepository templateRepository = mock(ScenarioTemplateRepository.class);
     private final CompositeTemplateProvider templateProvider = new CompositeTemplateProvider(
             new ObjectMapper(), templateRepository, eventBus);
+    private final ResponseCacheService responseCacheService = mock(ResponseCacheService.class);
+    @SuppressWarnings("unchecked")
+    private final org.springframework.beans.factory.ObjectProvider<ResponseCacheService> cacheServiceProvider =
+            mock(org.springframework.beans.factory.ObjectProvider.class);
     private final ScenarioTemplateService service = new ScenarioTemplateService(
-            profileService, registry, poolService, ruleService, templateProvider);
+            profileService, registry, poolService, ruleService, templateProvider,
+            org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class));
 
     @BeforeEach
     void stubDbUnavailableUseBuiltinSeed() {
         // 单测无 DB：让 DB 读抛异常 → Composite 按方案回落内置 4 条种子
         when(templateRepository.findAllByEnabledTrue()).thenThrow(new IllegalStateException("test: no db"));
+        when(cacheServiceProvider.getIfAvailable()).thenReturn(responseCacheService);
     }
 
     @Test
-    @DisplayName("内置 4 个场景模板加载成功并可按 id 查询")
+    @DisplayName("内置 8 个场景模板加载成功并可按 id 查询（v0.5.0 种子 4→8）")
     void loadsBuiltinTemplates() {
-        assertEquals(4, service.list().size());
+        assertEquals(8, service.list().size());
         assertTrue(service.findById("customer-support").isPresent());
         assertTrue(service.findById("doc-retrieval").isPresent());
         assertTrue(service.findById("code-assistant").isPresent());
         assertTrue(service.findById("cost-guardrail").isPresent());
+        assertTrue(service.findById("low-cost-chat").isPresent());
+        assertTrue(service.findById("reasoning-assistant").isPresent());
+        assertTrue(service.findById("internal-compliance").isPresent());
+        assertTrue(service.findById("high-availability").isPresent());
         assertEquals(Optional.empty(), service.findById(""));
     }
 
@@ -256,7 +267,80 @@ class ScenarioTemplateServiceTest {
     private ScenarioTemplateService serviceWithTemplates(ScenarioTemplate... templates) {
         final CompositeTemplateProvider provider = mock(CompositeTemplateProvider.class);
         when(provider.list()).thenReturn(List.of(templates));
-        return new ScenarioTemplateService(profileService, registry, poolService, ruleService, provider);
+        return new ScenarioTemplateService(profileService, registry, poolService, ruleService, provider,
+                cacheServiceProvider);
+    }
+
+    @Test
+    @DisplayName("cache.exact 段经既有热改写链部分落地，semantic 段只出建议 warning 不落地（W4.2）")
+    void cacheSectionAppliesViaRuntimeWriteChain() {
+        when(registry.getAllInstances()).thenReturn(Map.of(
+                ModelServiceRegistry.ServiceType.chat, List.of(instance("gpt-4o", "inst-chat"))));
+        final CompositeTemplateProvider provider = mock(CompositeTemplateProvider.class);
+        when(provider.list()).thenReturn(List.of(templateWithCache()));
+        final ResponseCacheService responseCacheService = mock(ResponseCacheService.class);
+        when(responseCacheService.updateRuntimeConfig(any(), any(), any(), any()))
+                .thenReturn(Map.of("enabled", true));
+        final org.springframework.beans.factory.ObjectProvider<ResponseCacheService> provider2 =
+                mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(provider2.getIfAvailable()).thenReturn(responseCacheService);
+        final ScenarioTemplateService cacheService = new ScenarioTemplateService(
+                profileService, registry, poolService, ruleService, provider, provider2);
+
+        final ScenarioApplyResult result = cacheService.apply("cache-template");
+
+        verify(responseCacheService).updateRuntimeConfig(true, null, true, 600L);
+        assertNotNull(result.getCache());
+        assertTrue(result.getCache().isApplied());
+        assertEquals(Boolean.TRUE, result.getCache().getResponseCacheEnabled());
+        // semantic 段只出建议 warning，不触碰任何写链
+        assertTrue(result.getWarnings().stream().anyMatch(w -> w.contains("语义缓存")));
+    }
+
+    @Test
+    @DisplayName("cache 段写失败只记 warning 不回滚已建池（部分成功语义）")
+    void cacheSectionFailureRecordsWarningOnly() {
+        when(registry.getAllInstances()).thenReturn(Map.of(
+                ModelServiceRegistry.ServiceType.chat, List.of(instance("gpt-4o", "inst-chat"))));
+        final CompositeTemplateProvider provider = mock(CompositeTemplateProvider.class);
+        when(provider.list()).thenReturn(List.of(templateWithCache()));
+        doThrow(new IllegalArgumentException("ttl out of range")).when(responseCacheService)
+                .updateRuntimeConfig(any(), any(), any(), any());
+        final org.springframework.beans.factory.ObjectProvider<ResponseCacheService> provider2 =
+                mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(provider2.getIfAvailable()).thenReturn(responseCacheService);
+        final ScenarioTemplateService cacheService = new ScenarioTemplateService(
+                profileService, registry, poolService, ruleService, provider, provider2);
+
+        final ScenarioApplyResult result = cacheService.apply("cache-template");
+
+        verify(poolService).createValidated(any(PoolDefinition.class));
+        assertTrue(result.getPools().get(0).isCreated());
+        assertFalse(result.getCache().isApplied());
+        assertTrue(result.getWarnings().stream().anyMatch(w -> w.contains("响应缓存配置落地失败")));
+    }
+
+    private static ScenarioTemplate templateWithCache() {
+        final ScenarioTemplate template = new ScenarioTemplate();
+        template.setId("cache-template");
+        template.setName("缓存模板");
+        template.setSelection(new ScenarioTemplate.Selection());
+        template.getSelection().setUseCases(List.of("低成本对话"));
+        template.getSelection().setServiceTypes(List.of("chat"));
+        final ScenarioTemplate.PoolSpec pool = new ScenarioTemplate.PoolSpec();
+        pool.setNamePattern("scenario-cache-${serviceType}");
+        template.setPool(pool);
+        final ScenarioTemplate.CacheSpec cache = new ScenarioTemplate.CacheSpec();
+        final ScenarioTemplate.ExactCache exact = new ScenarioTemplate.ExactCache();
+        exact.setEnabled(true);
+        exact.setOnlyDeterministic(true);
+        exact.setTtlSeconds(600L);
+        cache.setExact(exact);
+        final ScenarioTemplate.SemanticHint semantic = new ScenarioTemplate.SemanticHint();
+        semantic.setEnabled(false);
+        cache.setSemantic(semantic);
+        template.setCache(cache);
+        return template;
     }
 
     private static ModelRouterProperties.ModelInstance instance(String name, String instanceId) {

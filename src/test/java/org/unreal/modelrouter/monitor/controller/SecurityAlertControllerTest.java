@@ -78,7 +78,9 @@ class SecurityAlertControllerTest {
         final ArgumentCaptor<AuditEventQuery> captor = ArgumentCaptor.forClass(AuditEventQuery.class);
         verify(auditService, atLeastOnce()).findAuditEvents(captor.capture());
         final AuditEventQuery first = captor.getAllValues().get(0);
-        assertEquals(List.of(AuditEventType.SECURITY_ALERT), first.getEventTypes());
+        assertEquals(List.of(AuditEventType.SECURITY_ALERT, AuditEventType.INJECTION_DETECTION,
+                AuditEventType.RESPONSE_SANITIZATION, AuditEventType.OUTPUT_MODERATION_HIT),
+                first.getEventTypes());
         assertEquals(100, first.getSize());
         assertEquals("timestamp", first.getSortBy());
         assertEquals("DESC", first.getSortDirection());
@@ -311,6 +313,57 @@ class SecurityAlertControllerTest {
             final int to = Math.min(from + query.getSize(), all.size());
             return Flux.fromIterable(all.subList(from, to));
         });
+    }
+
+    @Test
+    @DisplayName("注入命中行转告警项：alertType=事件类型、BLOCK 为 HIGH、description 含规则与路径")
+    void injectionEventMapsToScanAlert() {
+        final AuditEvent evt = scanEvent("inj-1", AuditEventType.INJECTION_DETECTION, "BLOCK",
+                Map.of("rules", "INJ-001", "categories", "instruction-override"));
+        evt.setResourceId("/v1/chat/completions");
+        mockPages(List.of(evt));
+
+        final AlertListResponse body = list(null, null, "ALL", "INJECTION_DETECTION", false, 0, 20);
+
+        assertEquals(1, body.getTotalElements());
+        final AlertItem item = body.getItems().get(0);
+        assertEquals("INJECTION_DETECTION", item.getAlertType());
+        assertEquals("注入特征命中", item.getTitle());
+        assertEquals("HIGH", item.getSeverity());
+        assertTrue(item.getDescription().contains("INJ-001"));
+        assertTrue(item.getDescription().contains("/v1/chat/completions"));
+    }
+
+    @Test
+    @DisplayName("LOG 灰度与脱敏/输出扫描行映射为 MEDIUM，且不误伤既有 SECURITY_ALERT 行")
+    void logAndOtherScanTypesMapToMedium() {
+        final AuditEvent logHit = scanEvent("inj-2", AuditEventType.INJECTION_DETECTION, "LOG", Map.of());
+        final AuditEvent resp = scanEvent("san-1", AuditEventType.RESPONSE_SANITIZATION, "SANITIZE_RESPONSE", Map.of());
+        final AuditEvent out = scanEvent("mod-1", AuditEventType.OUTPUT_MODERATION_HIT, "LOG", Map.of());
+        final AuditEvent legacy = event("sec-1", "AUTH_FAILURE_SPIKE", "HIGH", Map.of());
+        mockPages(List.of(logHit, resp, out, legacy));
+
+        final AlertListResponse body = list(null, null, "ALL", "ALL", false, 0, 20);
+
+        assertEquals(4, body.getTotalElements());
+        assertEquals("MEDIUM", body.getItems().get(0).getSeverity());
+        assertEquals("响应脱敏处理", body.getItems().get(1).getTitle());
+        assertEquals("RESPONSE_SANITIZATION", body.getItems().get(1).getAlertType());
+        assertEquals("输出扫描命中", body.getItems().get(2).getTitle());
+        // 既有 SECURITY_ALERT 行仍按 action 作 alertType、metadata severity 优先
+        assertEquals("AUTH_FAILURE_SPIKE", body.getItems().get(3).getAlertType());
+        assertEquals("HIGH", body.getItems().get(3).getSeverity());
+    }
+
+    private static AuditEvent scanEvent(final String id, final AuditEventType type, final String action,
+                                        final Map<String, Object> metadata) {
+        final AuditEvent evt = new AuditEvent();
+        evt.setId(id);
+        evt.setType(type);
+        evt.setAction(action);
+        evt.setTimestamp(NOW);
+        evt.setMetadata(metadata == null ? new HashMap<>() : new HashMap<>(metadata));
+        return evt;
     }
 
     private static AuditEvent event(final String id, final String action,

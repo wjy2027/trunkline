@@ -147,7 +147,10 @@
         "SANITIZATION_ANOMALY": "Sanitization anomaly",
         "JWT_ANOMALY": "JWT anomaly",
         "QUOTA_THRESHOLD_REACHED": "Quota · Threshold Reached",
-        "QUOTA_FORECAST_EXHAUST": "Quota · Exhaust Forecast"
+        "QUOTA_FORECAST_EXHAUST": "Quota · Exhaust Forecast",
+        "INJECTION_DETECTION": "Injection detected",
+        "RESPONSE_SANITIZATION": "Response sanitization",
+        "OUTPUT_MODERATION_HIT": "Output scan hit"
       },
       "status": {
         "OPEN": "Open",

@@ -16,7 +16,14 @@
       "serviceTypes": "Service types",
       "prefer": "Preferred strength",
       "poolStrategy": "Pool strategy",
-      "fallback": "On profile miss"
+      "fallback": "On profile miss",
+      "cacheExact": "Response cache",
+      "cacheSemantic": "Semantic cache"
+    },
+    "cache": {
+      "on": "On",
+      "off": "Off",
+      "suggestion": "Suggestion only"
     },
     "result": {
       "poolsTitle": "Pools to create / created",

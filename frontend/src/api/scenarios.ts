@@ -34,6 +34,19 @@ export interface ScenarioTemplate {
     strategy: string
     namePattern: string
   } | null
+  // W4.2 (v0.5.0): 缓存段建议。exact 套用后经既有热改写链部分落地；semantic 仅建议值不落地
+  cache?: {
+    exact?: {
+      enabled?: boolean
+      skipStreaming?: boolean
+      onlyDeterministic?: boolean
+      ttlSeconds?: number
+    }
+    semantic?: {
+      enabled?: boolean
+      note?: string
+    }
+  }
   rules: Array<{
     name: string
     description?: string

@@ -1,7 +1,7 @@
 #!/bin/bash
 # 续传剩余 4 个包到 GitHub Release（当前指向 v0.4.5；复用前必须把 RELEASE_ID 改成目标版本的 release id，历史 v0.1.0 id=449373708、v0.2.5 须查该 release 的 id）
 TOKEN=$(cat /c/Users/Administrator/AppData/Local/Temp/gh_token.txt)
-RELEASE_ID=449373708  # ⚠️ 仍是 v0.1.0 的历史 id，发布 v0.4.5 前必须替换
+RELEASE_ID=494117533  # v0.4.5 draft release id（2026-12-23 创建）
 REPO="wjy2027/trunkline"
 LOG="/c/Users/Administrator/AppData/Local/Temp/gh_upload_rest.log"
 : > "$LOG"

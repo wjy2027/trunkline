@@ -51,6 +51,10 @@ public class AdapterMetricsRecorder {
     @Autowired(required = false)
     private SanitizationService sanitizationService;
 
+    /** W3 输出扫描（v0.5.0）：非流式响应旁路 LOG 审计。默认关（enabled=false）零行为。 */
+    @Autowired(required = false)
+    private org.unreal.modelrouter.auth.security.output.OutputScanService outputScanService;
+
     public AdapterMetricsRecorder(MetricsCollector metricsCollector,
                                   ModelCallStatsRepository statsRepository,
                                   ModelServiceRegistry registry) {
@@ -573,6 +577,16 @@ public class AdapterMetricsRecorder {
                         .subscribeOn(Schedulers.boundedElastic())
                         .subscribe(tuple -> {
                             try {
+                                // W3 非流式旁路：仅 LOG 审计，不拦截不改写（流式 BLOCK 由
+                                // decorateChunks 会话覆盖；非流式拦截属 SPI 非流式契约，后续项）
+                                if (outputScanService != null && outputScanService.isEnabled()
+                                        && tuple.getT2().orElse(null) != null) {
+                                    final java.util.List<org.unreal.modelrouter.auth.security.injection.InjectionRule>
+                                            hits = outputScanService.match(tuple.getT2().orElse(null));
+                                    if (!hits.isEmpty()) {
+                                        outputScanService.recordAudit(hits, finalModelName, null, "LOG");
+                                    }
+                                }
                                 recorder.record(buildCallHistoryRecord(finalServiceType, finalModelName, finalAdapterType,
                                         finalInstanceId, finalInstance, finalDurationMs, finalSuccess, finalErrorCode,
                                         tuple.getT1().orElse(null), tuple.getT2().orElse(null),

@@ -6,9 +6,11 @@ package org.unreal.modelrouter.router.scenario;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.unreal.modelrouter.router.cache.ResponseCacheService;
 import org.unreal.modelrouter.router.capability.ModelCapabilityProfile;
 import org.unreal.modelrouter.router.capability.ModelCapabilityProfileService;
 import org.unreal.modelrouter.router.model.ModelRouterProperties;
@@ -44,17 +46,21 @@ public class ScenarioTemplateService {
     private final PoolConfigService poolConfigService;
     private final RuleConfigService ruleConfigService;
     private final CompositeTemplateProvider templateProvider;
+    /** 可选依赖：migrate-only 等受限 profile 下响应缓存服务缺席时缓存段只记 warning */
+    private final ObjectProvider<ResponseCacheService> cacheServiceProvider;
 
     public ScenarioTemplateService(final ModelCapabilityProfileService profileService,
                                    final ModelServiceRegistry modelServiceRegistry,
                                    final PoolConfigService poolConfigService,
                                    final RuleConfigService ruleConfigService,
-                                   final CompositeTemplateProvider templateProvider) {
+                                   final CompositeTemplateProvider templateProvider,
+                                   final ObjectProvider<ResponseCacheService> cacheServiceProvider) {
         this.profileService = profileService;
         this.modelServiceRegistry = modelServiceRegistry;
         this.poolConfigService = poolConfigService;
         this.ruleConfigService = ruleConfigService;
         this.templateProvider = templateProvider;
+        this.cacheServiceProvider = cacheServiceProvider;
     }
 
     /** 全部场景模板（稳定顺序，来自 DB + 缓存 + 广播失效）。 */
@@ -167,7 +173,58 @@ public class ScenarioTemplateService {
             }
             result.getRules().add(summary);
         }
+
+        applyCacheSection(template, applied, result);
         return result;
+    }
+
+    /**
+     * 缓存段落地（W4.2，v0.5.0）：exact 子键走 {@link ResponseCacheService#updateRuntimeConfig}
+     * 既有热改写链（部分更新，null 字段不动）；semantic 子键仅建议值不落地（社区版无后端恒未命中）。
+     * 写失败不回滚已建池/规则，只记 warning（部分成功语义与池/规则一致）。
+     */
+    private void applyCacheSection(final ScenarioTemplate template, final boolean applied,
+                                   final ScenarioApplyResult result) {
+        final ScenarioTemplate.CacheSpec cache = template.getCache();
+        if (cache == null) {
+            return;
+        }
+        final ScenarioTemplate.ExactCache exact = cache.getExact();
+        final ScenarioTemplate.SemanticHint semantic = cache.getSemantic();
+        if (exact == null && semantic == null) {
+            return;
+        }
+        final ScenarioApplyResult.CacheSummary summary = new ScenarioApplyResult.CacheSummary();
+        if (semantic != null) {
+            summary.setSemanticSuggested(semantic.getEnabled());
+            summary.setSemanticNote(semantic.getNote());
+            result.getWarnings().add("语义缓存为建议值不落地（社区版无后端恒未命中，是否有行为取决于部署）");
+        }
+        if (exact != null) {
+            summary.setResponseCacheEnabled(exact.getEnabled());
+            summary.setTtlSeconds(exact.getTtlSeconds());
+            final ResponseCacheService cacheService = cacheServiceProvider.getIfAvailable();
+            if (cacheService == null) {
+                result.getWarnings().add("响应缓存服务不可用（受限 profile），缓存段未落地");
+            } else if (exact.getEnabled() == null && exact.getSkipStreaming() == null
+                    && exact.getOnlyDeterministic() == null && exact.getTtlSeconds() == null) {
+                result.getWarnings().add("cache.exact 全为 null，跳过缓存配置落地");
+            } else {
+                try {
+                    if (applied) {
+                        cacheService.updateRuntimeConfig(exact.getEnabled(), exact.getSkipStreaming(),
+                                exact.getOnlyDeterministic(), exact.getTtlSeconds());
+                        logger.info("场景模板 {} 落地响应缓存配置: enabled={}, ttl={}",
+                                template.getId(), exact.getEnabled(), exact.getTtlSeconds());
+                    }
+                    summary.setApplied(applied);
+                } catch (RuntimeException e) {
+                    summary.setApplied(false);
+                    result.getWarnings().add("响应缓存配置落地失败：" + e.getMessage());
+                }
+            }
+        }
+        result.setCache(summary);
     }
 
     private RuleDefinition buildRule(final ScenarioTemplate.RuleSpec spec,

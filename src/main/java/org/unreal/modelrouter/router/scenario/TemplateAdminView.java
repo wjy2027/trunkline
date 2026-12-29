@@ -24,6 +24,8 @@ public class TemplateAdminView {
     private ScenarioTemplate.Selection selection = new ScenarioTemplate.Selection();
     private ScenarioTemplate.PoolSpec pool;
     private List<ScenarioTemplate.RuleSpec> rules = new ArrayList<>();
+    /** 缓存段（V23，v0.5.0 W4.2）：管理视图可见；存量行/未配置为 null。 */
+    private ScenarioTemplate.CacheSpec cache;
     private String source;
     private String reason;
     private Long version;

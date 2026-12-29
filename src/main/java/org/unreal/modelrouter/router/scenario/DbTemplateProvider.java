@@ -82,6 +82,8 @@ public class DbTemplateProvider {
         t.setPool(read(e.getPoolJson(), ScenarioTemplate.PoolSpec.class, null));
         final List<ScenarioTemplate.RuleSpec> rules = readList(e.getRulesJson());
         t.setRules(rules);
+        // V23（v0.5.0 W4.2）：cache 段随库往返，缺列/空值按「无 cache 段」处理
+        t.setCache(read(e.getCacheJson(), ScenarioTemplate.CacheSpec.class, null));
         // use_cases 列为 selection.useCases 的冗余索引：以 selection 为准回填，防双份漂移
         final List<String> useCases = t.getSelection().getUseCases();
         t.setUseCases(useCases == null ? Collections.emptyList() : useCases);

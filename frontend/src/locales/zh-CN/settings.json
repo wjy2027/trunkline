@@ -147,7 +147,10 @@
         "SANITIZATION_ANOMALY": "脱敏操作异常",
         "JWT_ANOMALY": "JWT 令牌异常",
         "QUOTA_THRESHOLD_REACHED": "配额告警 · 阈值达到",
-        "QUOTA_FORECAST_EXHAUST": "配额告警 · 触顶预测"
+        "QUOTA_FORECAST_EXHAUST": "配额告警 · 触顶预测",
+        "INJECTION_DETECTION": "注入检测命中",
+        "RESPONSE_SANITIZATION": "响应脱敏处理",
+        "OUTPUT_MODERATION_HIT": "输出扫描命中"
       },
       "status": {
         "OPEN": "待处理",

@@ -61,6 +61,23 @@ public class SecurityAlertController {
     private static final String UNKNOWN = "UNKNOWN";
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
+    /**
+     * 告警中心抓取的事件类型集（v0.5.0 扩展）：除既有 SECURITY_ALERT 外，
+     * 纳入 G10 注入检测、响应脱敏与输出扫描命中——三者 V22 起可落库，
+     * 此前 INJECTION/RESPONSE 两类经 parseEventType 失真回落 SYSTEM_MAINTENANCE，
+     * 本表不可能存在其正确类型行，故扩充集合不影响既有行为。
+     */
+    private static final List<AuditEventType> QUERY_EVENT_TYPES = List.of(
+            AuditEventType.SECURITY_ALERT,
+            AuditEventType.INJECTION_DETECTION,
+            AuditEventType.RESPONSE_SANITIZATION,
+            AuditEventType.OUTPUT_MODERATION_HIT);
+
+    private static final Map<AuditEventType, String> SCAN_TITLES = Map.of(
+            AuditEventType.INJECTION_DETECTION, "注入特征命中",
+            AuditEventType.RESPONSE_SANITIZATION, "响应脱敏处理",
+            AuditEventType.OUTPUT_MODERATION_HIT, "输出扫描命中");
+
     private final ExtendedSecurityAuditService extendedAuditService;
     private final AlertStateService alertStateService;
 
@@ -168,7 +185,7 @@ public class SecurityAlertController {
         final AuditEventQuery query = new AuditEventQuery();
         query.setStartTime(startTime);
         query.setEndTime(endTime);
-        query.setEventTypes(List.of(AuditEventType.SECURITY_ALERT));
+        query.setEventTypes(QUERY_EVENT_TYPES);
         query.setPage(page);
         query.setSize(size);
         query.setSortBy("timestamp");
@@ -219,6 +236,10 @@ public class SecurityAlertController {
     private static AlertItem toAlertItem(final AuditEvent event, final Map<String, Object> state) {
         final Map<String, Object> metadata = event.getMetadata() == null
                 ? Collections.<String, Object>emptyMap() : event.getMetadata();
+        final String title = SCAN_TITLES.get(event.getType());
+        if (title != null) {
+            return toScanAlertItem(event, title, metadata, state);
+        }
         final String severity = normalizeSeverity(metadata.get("severity"));
         return AlertItem.builder()
                 .eventId(event.getId())
@@ -228,6 +249,50 @@ public class SecurityAlertController {
                 .severity(severity)
                 .clientIp(asString(metadata.get("clientIp")))
                 .threshold(asString(metadata.get("threshold")))
+                .timestamp(event.getTimestamp())
+                .status(AlertStateService.statusOf(state.get(event.getId())))
+                .source(SOURCE)
+                .build();
+    }
+
+    /**
+     * 注入/脱敏/输出扫描命中行转告警项（v0.5.0）。
+     *
+     * <p>alertType 用事件类型名（前端按档筛选）；severity 按 action 推导——
+     * BLOCK（默认拦截）为 HIGH，LOG/灰度为 MEDIUM；title/description 从
+     * metadata 的 rules/categories 等键构造（这三类事件 metadata 无 title/description 键）。</p>
+     */
+    private static AlertItem toScanAlertItem(final AuditEvent event, final String title,
+                                             final Map<String, Object> metadata,
+                                             final Map<String, Object> state) {
+        final String action = event.getAction() == null ? "" : event.getAction();
+        final boolean blocking = "BLOCK".equals(action);
+        final String rules = asString(metadata.get("rules"));
+        final String categories = asString(metadata.get("categories"));
+        final StringBuilder description = new StringBuilder();
+        if (rules != null) {
+            description.append("命中规则: ").append(rules);
+        }
+        if (categories != null) {
+            if (description.length() > 0) {
+                description.append("；");
+            }
+            description.append("类别: ").append(categories);
+        }
+        final String resource = event.getResourceId();
+        if (resource != null && !resource.isBlank()) {
+            if (description.length() > 0) {
+                description.append("；");
+            }
+            description.append("路径: ").append(resource);
+        }
+        return AlertItem.builder()
+                .eventId(event.getId())
+                .alertType(event.getType().name())
+                .title(title)
+                .description(description.length() > 0 ? description.toString() : null)
+                .severity(blocking ? "HIGH" : "MEDIUM")
+                .clientIp(event.getIpAddress())
                 .timestamp(event.getTimestamp())
                 .status(AlertStateService.statusOf(state.get(event.getId())))
                 .source(SOURCE)

@@ -16,7 +16,14 @@
       "serviceTypes": "服务类型",
       "prefer": "偏好画像",
       "poolStrategy": "池策略",
-      "fallback": "未命中时"
+      "fallback": "未命中时",
+      "cacheExact": "响应缓存",
+      "cacheSemantic": "语义缓存"
+    },
+    "cache": {
+      "on": "开启",
+      "off": "关闭",
+      "suggestion": "仅建议值"
     },
     "result": {
       "poolsTitle": "将创建 / 已创建的虚拟模型池",

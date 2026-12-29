@@ -29,6 +29,8 @@ public final class ScenarioTemplate {
     private Selection selection = new Selection();
     private PoolSpec pool;
     private List<RuleSpec> rules = new ArrayList<>();
+    /** 可选缓存段（W4.2，v0.5.0）：JSON 加字段向后兼容，缺段不动任何缓存配置。 */
+    private CacheSpec cache;
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class Selection {
@@ -330,5 +332,107 @@ public final class ScenarioTemplate {
 
     public void setRules(final List<RuleSpec> rules) {
         this.rules = rules != null ? rules : new ArrayList<>();
+    }
+
+    public CacheSpec getCache() {
+        return cache;
+    }
+
+    public void setCache(final CacheSpec cache) {
+        this.cache = cache;
+    }
+
+    /**
+     * 缓存段（W4.2，v0.5.0）。
+     *
+     * <p>{@code exact} 走 {@code ResponseCacheService#updateRuntimeConfig} 既有热改写链，
+     * apply 时部分更新（仅非 null 字段落地）；{@code semantic} 仅作展示建议值——
+     * 语义缓存是 C 类节降键（社区版无后端恒未命中），OSS 无运行时写链，套用不落地，
+     * 模板描述须注明「语义缓存是否有行为取决于部署」。</p>
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class CacheSpec {
+        private ExactCache exact;
+        private SemanticHint semantic;
+
+        public ExactCache getExact() {
+            return exact;
+        }
+
+        public void setExact(final ExactCache exact) {
+            this.exact = exact;
+        }
+
+        public SemanticHint getSemantic() {
+            return semantic;
+        }
+
+        public void setSemantic(final SemanticHint semantic) {
+            this.semantic = semantic;
+        }
+    }
+
+    /** 精确响应缓存建议（apply 时经既有热改写链落地，null 字段不动）。 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class ExactCache {
+        private Boolean enabled;
+        private Boolean skipStreaming;
+        private Boolean onlyDeterministic;
+        private Long ttlSeconds;
+
+        public Boolean getEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(final Boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public Boolean getSkipStreaming() {
+            return skipStreaming;
+        }
+
+        public void setSkipStreaming(final Boolean skipStreaming) {
+            this.skipStreaming = skipStreaming;
+        }
+
+        public Boolean getOnlyDeterministic() {
+            return onlyDeterministic;
+        }
+
+        public void setOnlyDeterministic(final Boolean onlyDeterministic) {
+            this.onlyDeterministic = onlyDeterministic;
+        }
+
+        public Long getTtlSeconds() {
+            return ttlSeconds;
+        }
+
+        public void setTtlSeconds(final Long ttlSeconds) {
+            this.ttlSeconds = ttlSeconds;
+        }
+    }
+
+    /** 语义缓存建议（仅展示：社区版无后端恒未命中，无写链不落地）。 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static final class SemanticHint {
+        private Boolean enabled;
+        private String note;
+
+        public Boolean getEnabled() {
+            return enabled;
+        }
+
+        public void setEnabled(final Boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        public String getNote() {
+            return note;
+        }
+
+        public void setNote(final String note) {
+            this.note = note;
+        }
     }
 }

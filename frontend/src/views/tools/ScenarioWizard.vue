@@ -68,6 +68,21 @@
               <span>{{ t('scenarios.meta.fallback') }}: {{ selected.selection.fallback }}</span>
             </div>
 
+            <!-- W4.2 (v0.5.0): 缓存段建议。exact 套用后经既有热改写链落地；semantic 仅建议值不落地 -->
+            <div v-if="selected.cache" class="meta-row">
+              <span>
+                {{ t('scenarios.meta.cacheExact') }}:
+                <el-tag size="small" :type="selected.cache.exact?.enabled ? 'success' : 'info'">
+                  {{ selected.cache.exact?.enabled ? t('scenarios.cache.on') : t('scenarios.cache.off') }}
+                </el-tag>
+                <span v-if="selected.cache.exact?.ttlSeconds"> / TTL {{ selected.cache.exact.ttlSeconds }}s</span>
+              </span>
+              <span v-if="selected.cache.semantic">
+                {{ t('scenarios.meta.cacheSemantic') }}:
+                <el-tag size="small" type="info">{{ t('scenarios.cache.suggestion') }}</el-tag>
+              </span>
+            </div>
+
             <template v-if="result">
               <el-divider content-position="left">{{ t('scenarios.result.poolsTitle') }}</el-divider>
               <el-table :data="result.pools" border size="small" fit>

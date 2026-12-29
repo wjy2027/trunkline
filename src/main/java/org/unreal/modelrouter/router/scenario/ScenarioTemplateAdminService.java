@@ -117,6 +117,7 @@ public class ScenarioTemplateAdminService implements ApplicationRunner {
         entity.setSelectionJson(writeJson(request.getSelection()));
         entity.setPoolJson(writeJson(request.getPool()));
         entity.setRulesJson(writeJson(request.getRules()));
+        entity.setCacheJson(writeJson(request.getCache())); // V23：cache 段随三段同构入库
         entity.setSource("persisted"); // 服务端裁决
         entity.setReason(request.getReason());
         entity.setVersion(existing.map(e -> e.getVersion() == null ? 0L : e.getVersion() + 1).orElse(0L));
@@ -155,6 +156,7 @@ public class ScenarioTemplateAdminService implements ApplicationRunner {
             e.setSelectionJson(writeJson(t.getSelection()));
             e.setPoolJson(writeJson(t.getPool()));
             e.setRulesJson(writeJson(t.getRules()));
+            e.setCacheJson(writeJson(t.getCache())); // V23：种子补种写入 cache 段
             e.setSource("builtin");
             e.setReason("内置模板种子补种");
             e.setVersion(0L);
@@ -187,6 +189,7 @@ public class ScenarioTemplateAdminService implements ApplicationRunner {
         v.setSelection(read(e.getSelectionJson(), ScenarioTemplate.Selection.class, new ScenarioTemplate.Selection()));
         v.setPool(read(e.getPoolJson(), ScenarioTemplate.PoolSpec.class, null));
         v.setRules(readRules(e.getRulesJson()));
+        v.setCache(read(e.getCacheJson(), ScenarioTemplate.CacheSpec.class, null)); // V23：读回 cache 段
         v.setSource(e.getSource());
         v.setReason(e.getReason());
         v.setVersion(e.getVersion());

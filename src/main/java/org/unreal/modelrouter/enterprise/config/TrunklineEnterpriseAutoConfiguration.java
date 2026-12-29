@@ -72,9 +72,25 @@ public class TrunklineEnterpriseAutoConfiguration {
         return SingleTenantContext.getInstance();
     }
 
+    /**
+     * 内容审核兜底（W3，v0.5.0 参数化）：社区版默认 {@link NoopModerationProvider}
+     * 零开销放行；{@code trunkline.security.output-moderation.enabled=true} 时切换为
+     * OSS 内置本地正则输出扫描（默认关灰度）。企业 jar 注册真实 provider Bean 时本
+     * Bean 整体退位（open-core 语义，同 OutboundContentInspector 先例）。
+     * 经 {@code ObjectProvider} 容错解析——受限 profile / 切片测试扫不到
+     * OutputScanService 时退回 Noop，不让可观测增强阻断上下文启动。
+     */
     @Bean
     @ConditionalOnMissingBean(ModerationProvider.class)
-    public NoopModerationProvider noopModerationProvider() {
+    public ModerationProvider noopModerationProvider(
+            final ObjectProvider<org.unreal.modelrouter.auth.security.output.OutputScanService>
+                    outputScanServiceProvider) {
+        final org.unreal.modelrouter.auth.security.output.OutputScanService scanService =
+                outputScanServiceProvider.getIfAvailable();
+        if (scanService != null && scanService.isEnabled()) {
+            return new org.unreal.modelrouter.auth.security.output.LocalRuleOutputModerationProvider(
+                    scanService);
+        }
         return new NoopModerationProvider();
     }
 

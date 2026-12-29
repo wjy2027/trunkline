@@ -23,6 +23,7 @@ public final class ScenarioApplyResult {
     private boolean applied;
     private List<PoolSummary> pools = new ArrayList<>();
     private List<RuleSummary> rules = new ArrayList<>();
+    private CacheSummary cache;
     private List<String> warnings = new ArrayList<>();
 
     public static final class PoolSummary {
@@ -121,6 +122,55 @@ public final class ScenarioApplyResult {
         }
     }
 
+    /** 缓存段落地摘要（W4.2，v0.5.0）：exact 走既有热改写链；semantic 仅建议值不落地。 */
+    public static final class CacheSummary {
+        private Boolean responseCacheEnabled;
+        private Long ttlSeconds;
+        private Boolean semanticSuggested;
+        private String semanticNote;
+        private boolean applied;
+
+        public Boolean getResponseCacheEnabled() {
+            return responseCacheEnabled;
+        }
+
+        public void setResponseCacheEnabled(final Boolean responseCacheEnabled) {
+            this.responseCacheEnabled = responseCacheEnabled;
+        }
+
+        public Long getTtlSeconds() {
+            return ttlSeconds;
+        }
+
+        public void setTtlSeconds(final Long ttlSeconds) {
+            this.ttlSeconds = ttlSeconds;
+        }
+
+        public Boolean getSemanticSuggested() {
+            return semanticSuggested;
+        }
+
+        public void setSemanticSuggested(final Boolean semanticSuggested) {
+            this.semanticSuggested = semanticSuggested;
+        }
+
+        public String getSemanticNote() {
+            return semanticNote;
+        }
+
+        public void setSemanticNote(final String semanticNote) {
+            this.semanticNote = semanticNote;
+        }
+
+        public boolean isApplied() {
+            return applied;
+        }
+
+        public void setApplied(final boolean applied) {
+            this.applied = applied;
+        }
+    }
+
     public String getScenarioId() {
         return scenarioId;
     }
@@ -159,6 +209,14 @@ public final class ScenarioApplyResult {
 
     public void setRules(final List<RuleSummary> rules) {
         this.rules = rules;
+    }
+
+    public CacheSummary getCache() {
+        return cache;
+    }
+
+    public void setCache(final CacheSummary cache) {
+        this.cache = cache;
     }
 
     public List<String> getWarnings() {

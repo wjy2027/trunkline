@@ -308,10 +308,9 @@ class AuditEntityMapperTest {
         }
 
         @Test
-        @DisplayName("null事件类型抛出NPE")
+        @DisplayName("null事件类型安全回落SYSTEM_MAINTENANCE（v0.5.0 起 resolveEventType 吞 NPE，不再抛出）")
         void testNullEventType() {
-            // valueOf(null) 会抛出 NullPointerException，不是 IllegalArgumentException
-            assertThrows(NullPointerException.class, () -> mapper.parseEventType(null));
+            assertEquals(AuditEventType.SYSTEM_MAINTENANCE, mapper.parseEventType(null));
         }
     }
 
@@ -451,6 +450,78 @@ class AuditEntityMapperTest {
             Map<String, Object> result = mapper.parseJson("not valid json");
             assertNotNull(result);
             assertTrue(result.isEmpty());
+        }
+    }
+
+    @Nested
+    @DisplayName("securityEventToEntity 事件类型映射回归（v0.5.0 失真修复）")
+    class SecurityEventToEntityTypeTests {
+
+        private SecurityAuditEvent event(final String eventType) {
+            return SecurityAuditEvent.builder()
+                    .eventId("evt-1")
+                    .eventType(eventType)
+                    .timestamp(LocalDateTime.now())
+                    .build();
+        }
+
+        @Test
+        @DisplayName("已知事件类型正确映射，不注入 rawEventType")
+        void knownTypeMapsCorrectly() {
+            SecurityAuditEventEntity entity = mapper.securityEventToEntity(event("INJECTION_DETECTION"));
+            assertEquals(AuditEventType.INJECTION_DETECTION, entity.getEventType());
+            assertFalse(mapper.parseJson(entity.getMetadata()).containsKey(AuditEntityMapper.RAW_EVENT_TYPE_KEY));
+        }
+
+        @Test
+        @DisplayName("全部三个新白名单类型均可正确映射")
+        void newWhitelistTypesMapCorrectly() {
+            assertEquals(AuditEventType.INJECTION_DETECTION,
+                    mapper.resolveEventType("INJECTION_DETECTION"));
+            assertEquals(AuditEventType.RESPONSE_SANITIZATION,
+                    mapper.resolveEventType("RESPONSE_SANITIZATION"));
+            assertEquals(AuditEventType.OUTPUT_MODERATION_HIT,
+                    mapper.resolveEventType("OUTPUT_MODERATION_HIT"));
+        }
+
+        @Test
+        @DisplayName("未知事件类型回落 SYSTEM_MAINTENANCE 且 metadata 留痕 rawEventType")
+        void unknownTypeFallsBackWithRawTrace() {
+            SecurityAuditEventEntity entity = mapper.securityEventToEntity(event("SOME_FUTURE_TYPE"));
+            assertEquals(AuditEventType.SYSTEM_MAINTENANCE, entity.getEventType());
+            Object raw = mapper.parseJson(entity.getMetadata()).get(AuditEntityMapper.RAW_EVENT_TYPE_KEY);
+            assertEquals("SOME_FUTURE_TYPE", raw);
+        }
+
+        @Test
+        @DisplayName("null 事件类型回落且 rawEventType 留空串（不抛 NPE）")
+        void nullTypeFallsBackSafely() {
+            SecurityAuditEventEntity entity = mapper.securityEventToEntity(event(null));
+            assertEquals(AuditEventType.SYSTEM_MAINTENANCE, entity.getEventType());
+            assertEquals("", mapper.parseJson(entity.getMetadata()).get(AuditEntityMapper.RAW_EVENT_TYPE_KEY));
+        }
+
+        @Test
+        @DisplayName("真实 SYSTEM_MAINTENANCE 事件不注入 rawEventType（不误伤）")
+        void genuineSystemMaintenanceNotMarked() {
+            SecurityAuditEventEntity entity = mapper.securityEventToEntity(event("SYSTEM_MAINTENANCE"));
+            assertEquals(AuditEventType.SYSTEM_MAINTENANCE, entity.getEventType());
+            assertFalse(mapper.parseJson(entity.getMetadata()).containsKey(AuditEntityMapper.RAW_EVENT_TYPE_KEY));
+        }
+
+        @Test
+        @DisplayName("additionalData 在回落时保留且与 rawEventType 合并")
+        void additionalDataMergedOnFallback() {
+            SecurityAuditEvent evt = SecurityAuditEvent.builder()
+                    .eventId("evt-2")
+                    .eventType("NOT_A_TYPE")
+                    .timestamp(LocalDateTime.now())
+                    .additionalData(Map.of("rules", "INJ-001"))
+                    .build();
+            SecurityAuditEventEntity entity = mapper.securityEventToEntity(evt);
+            Map<String, Object> meta = mapper.parseJson(entity.getMetadata());
+            assertEquals("INJ-001", meta.get("rules"));
+            assertEquals("NOT_A_TYPE", meta.get(AuditEntityMapper.RAW_EVENT_TYPE_KEY));
         }
     }
 }

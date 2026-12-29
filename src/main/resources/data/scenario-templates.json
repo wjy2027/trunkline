@@ -1,141 +1,402 @@
 {
-  "templates": [
+ "templates": [
+  {
+   "id": "customer-support",
+   "name": "客服问答",
+   "description": "按中文/低延迟偏好选一个 chat 模型建池，并给该池加一条限流护栏规则。",
+   "useCases": [
+    "客服问答"
+   ],
+   "selection": {
+    "useCases": [
+     "客服问答"
+    ],
+    "serviceTypes": [
+     "chat"
+    ],
+    "prefer": [
+     "chinese"
+    ],
+    "maxLatency": "mid",
+    "fallback": "first-available"
+   },
+   "pool": {
+    "strategy": "weighted-random",
+    "namePattern": "scenario-customer-support-${serviceType}"
+   },
+   "rules": [
     {
-      "id": "customer-support",
-      "name": "客服问答",
-      "description": "按中文/低延迟偏好选一个 chat 模型建池，并给该池加一条限流护栏规则。",
-      "useCases": ["客服问答"],
-      "selection": {
-        "useCases": ["客服问答"],
-        "serviceTypes": ["chat"],
-        "prefer": ["chinese"],
-        "maxLatency": "mid",
-        "fallback": "first-available"
-      },
-      "pool": {
-        "strategy": "weighted-random",
-        "namePattern": "scenario-customer-support-${serviceType}"
-      },
-      "rules": [
-        {
-          "name": "客服问答-池级限流",
-          "priority": 90,
-          "description": "对生成池的调用做每分钟 10 次 / 容量 100 的令牌桶限流，可按现场调整。",
-          "conditions": [
-            { "type": "MODEL_NAME", "operator": "CONTAINS", "value": "${poolName}" }
-          ],
-          "actions": [
-            { "type": "RATE_LIMIT", "capacity": 100, "rate": 10 }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "doc-retrieval",
-      "name": "文档检索 RAG",
-      "description": "跨 chat / embedding / rerank 三类服务各建一个池，并按 SERVICE_TYPE 把请求路由到对应池。",
-      "useCases": ["文档检索"],
-      "selection": {
-        "useCases": ["文档检索"],
-        "serviceTypes": ["chat", "embedding", "rerank"],
-        "prefer": ["chinese"],
-        "maxLatency": "",
-        "fallback": "first-available"
-      },
-      "pool": {
-        "strategy": "weighted-random",
-        "namePattern": "scenario-doc-retrieval-${serviceType}"
-      },
-      "rules": [
-        {
-          "name": "RAG-按服务类型路由",
-          "priority": 95,
-          "description": "embedding 请求落到 embedding 池；chat / rerank 同理各有一条。",
-          "conditions": [
-            { "type": "SERVICE_TYPE", "operator": "EQUALS", "value": "embedding" }
-          ],
-          "actions": [
-            { "type": "TARGET_MODEL", "modelName": "${poolName.embedding}" }
-          ]
-        },
-        {
-          "name": "RAG-对话池路由",
-          "priority": 94,
-          "conditions": [
-            { "type": "SERVICE_TYPE", "operator": "EQUALS", "value": "chat" }
-          ],
-          "actions": [
-            { "type": "TARGET_MODEL", "modelName": "${poolName.chat}" }
-          ]
-        },
-        {
-          "name": "RAG-重排池路由",
-          "priority": 93,
-          "conditions": [
-            { "type": "SERVICE_TYPE", "operator": "EQUALS", "value": "rerank" }
-          ],
-          "actions": [
-            { "type": "TARGET_MODEL", "modelName": "${poolName.rerank}" }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "code-assistant",
-      "name": "代码助手",
-      "description": "按 code 强项画像选一个 chat 池，并用 model-rewrite 规则把代码类请求注入真实池名。",
-      "useCases": ["代码助手"],
-      "selection": {
-        "useCases": ["代码助手"],
-        "serviceTypes": ["chat"],
-        "prefer": ["code"],
-        "maxLatency": "",
-        "fallback": "first-available"
-      },
-      "pool": {
-        "strategy": "weighted-random",
-        "namePattern": "scenario-code-assistant-${serviceType}"
-      },
-      "rules": [
-        {
-          "name": "代码助手-模型重写",
-          "priority": 92,
-          "description": "chat 请求重写到按 code 画像生成的池，动作值是模板注入的真实池名。",
-          "conditions": [
-            { "type": "SERVICE_TYPE", "operator": "EQUALS", "value": "chat" }
-          ],
-          "actions": [
-            { "type": "TARGET_MODEL", "modelName": "${poolName.chat}" }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "cost-guardrail",
-      "name": "成本护栏",
-      "description": "不建新池，只生成一条全局限流规则，覆盖「场景只出规则」的组合形态。",
-      "useCases": [],
-      "selection": {
-        "useCases": [],
-        "serviceTypes": [],
-        "prefer": [],
-        "maxLatency": "",
-        "fallback": "first-available"
-      },
-      "pool": null,
-      "rules": [
-        {
-          "name": "成本护栏-全局限流",
-          "priority": 10,
-          "description": "兜底限流，默认不启用任何池；阈值请按现场容量调整后再保留。",
-          "conditions": [
-            { "type": "CLIENT_IP", "operator": "CIDR_MATCH", "value": "0.0.0.0/0" }
-          ],
-          "actions": [
-            { "type": "RATE_LIMIT", "capacity": 1000, "rate": 60 }
-          ]
-        }
-      ]
+     "name": "客服问答-池级限流",
+     "priority": 90,
+     "description": "对生成池的调用做每分钟 10 次 / 容量 100 的令牌桶限流，可按现场调整。",
+     "conditions": [
+      {
+       "type": "MODEL_NAME",
+       "operator": "CONTAINS",
+       "value": "${poolName}"
+      }
+     ],
+     "actions": [
+      {
+       "type": "RATE_LIMIT",
+       "capacity": 100,
+       "rate": 10
+      }
+     ]
     }
-  ]
+   ]
+  },
+  {
+   "id": "doc-retrieval",
+   "name": "文档检索 RAG",
+   "description": "跨 chat / embedding / rerank 三类服务各建一个池，并按 SERVICE_TYPE 把请求路由到对应池。",
+   "useCases": [
+    "文档检索"
+   ],
+   "selection": {
+    "useCases": [
+     "文档检索"
+    ],
+    "serviceTypes": [
+     "chat",
+     "embedding",
+     "rerank"
+    ],
+    "prefer": [
+     "chinese"
+    ],
+    "maxLatency": "",
+    "fallback": "first-available"
+   },
+   "pool": {
+    "strategy": "weighted-random",
+    "namePattern": "scenario-doc-retrieval-${serviceType}"
+   },
+   "rules": [
+    {
+     "name": "RAG-按服务类型路由",
+     "priority": 95,
+     "description": "embedding 请求落到 embedding 池；chat / rerank 同理各有一条。",
+     "conditions": [
+      {
+       "type": "SERVICE_TYPE",
+       "operator": "EQUALS",
+       "value": "embedding"
+      }
+     ],
+     "actions": [
+      {
+       "type": "TARGET_MODEL",
+       "modelName": "${poolName.embedding}"
+      }
+     ]
+    },
+    {
+     "name": "RAG-对话池路由",
+     "priority": 94,
+     "conditions": [
+      {
+       "type": "SERVICE_TYPE",
+       "operator": "EQUALS",
+       "value": "chat"
+      }
+     ],
+     "actions": [
+      {
+       "type": "TARGET_MODEL",
+       "modelName": "${poolName.chat}"
+      }
+     ]
+    },
+    {
+     "name": "RAG-重排池路由",
+     "priority": 93,
+     "conditions": [
+      {
+       "type": "SERVICE_TYPE",
+       "operator": "EQUALS",
+       "value": "rerank"
+      }
+     ],
+     "actions": [
+      {
+       "type": "TARGET_MODEL",
+       "modelName": "${poolName.rerank}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "code-assistant",
+   "name": "代码助手",
+   "description": "按 code 强项画像选一个 chat 池，并用 model-rewrite 规则把代码类请求注入真实池名。",
+   "useCases": [
+    "代码助手"
+   ],
+   "selection": {
+    "useCases": [
+     "代码助手"
+    ],
+    "serviceTypes": [
+     "chat"
+    ],
+    "prefer": [
+     "code"
+    ],
+    "maxLatency": "",
+    "fallback": "first-available"
+   },
+   "pool": {
+    "strategy": "weighted-random",
+    "namePattern": "scenario-code-assistant-${serviceType}"
+   },
+   "rules": [
+    {
+     "name": "代码助手-模型重写",
+     "priority": 92,
+     "description": "chat 请求重写到按 code 画像生成的池，动作值是模板注入的真实池名。",
+     "conditions": [
+      {
+       "type": "SERVICE_TYPE",
+       "operator": "EQUALS",
+       "value": "chat"
+      }
+     ],
+     "actions": [
+      {
+       "type": "TARGET_MODEL",
+       "modelName": "${poolName.chat}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cost-guardrail",
+   "name": "成本护栏",
+   "description": "不建新池，只生成一条全局限流规则，覆盖「场景只出规则」的组合形态。",
+   "useCases": [],
+   "selection": {
+    "useCases": [],
+    "serviceTypes": [],
+    "prefer": [],
+    "maxLatency": "",
+    "fallback": "first-available"
+   },
+   "pool": null,
+   "rules": [
+    {
+     "name": "成本护栏-全局限流",
+     "priority": 10,
+     "description": "兜底限流，默认不启用任何池；阈值请按现场容量调整后再保留。",
+     "conditions": [
+      {
+       "type": "CLIENT_IP",
+       "operator": "CIDR_MATCH",
+       "value": "0.0.0.0/0"
+      }
+     ],
+     "actions": [
+      {
+       "type": "RATE_LIMIT",
+       "capacity": 1000,
+       "rate": 60
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "low-cost-chat",
+   "name": "低成本对话",
+   "description": "按中文偏好建一个 chat 池，并开启精确响应缓存（仅缓存确定性请求、跳过流式）省钱；注意：套用会修改全局响应缓存配置。",
+   "useCases": [
+    "低成本对话"
+   ],
+   "selection": {
+    "useCases": [
+     "低成本对话"
+    ],
+    "serviceTypes": [
+     "chat"
+    ],
+    "prefer": [
+     "chinese"
+    ],
+    "maxLatency": "",
+    "fallback": "first-available"
+   },
+   "pool": {
+    "strategy": "weighted-random",
+    "namePattern": "scenario-low-cost-chat-${serviceType}"
+   },
+   "rules": [
+    {
+     "name": "低成本对话-池级限流",
+     "priority": 89,
+     "description": "对生成池做每分钟 20 次 / 容量 200 的令牌桶限流，可按现场调整。",
+     "conditions": [
+      {
+       "type": "MODEL_NAME",
+       "operator": "CONTAINS",
+       "value": "${poolName}"
+      }
+     ],
+     "actions": [
+      {
+       "type": "RATE_LIMIT",
+       "capacity": 200,
+       "rate": 20
+      }
+     ]
+    }
+   ],
+   "cache": {
+    "exact": {
+     "enabled": true,
+     "onlyDeterministic": true,
+     "skipStreaming": true,
+     "ttlSeconds": 3600
+    },
+    "semantic": {
+     "enabled": false,
+     "note": "语义缓存建议关闭：仅缓存确定性响应已够省钱；语义缓存是否有行为取决于部署（社区版无后端恒未命中）。"
+    }
+   }
+  },
+  {
+   "id": "reasoning-assistant",
+   "name": "推理助手",
+   "description": "按 reasoning 强项画像选一个 chat 池，并用 model-rewrite 规则把请求注入真实池名。",
+   "useCases": [
+    "推理分析"
+   ],
+   "selection": {
+    "useCases": [
+     "推理分析"
+    ],
+    "serviceTypes": [
+     "chat"
+    ],
+    "prefer": [
+     "reasoning"
+    ],
+    "maxLatency": "",
+    "fallback": "first-available"
+   },
+   "pool": {
+    "strategy": "weighted-random",
+    "namePattern": "scenario-reasoning-${serviceType}"
+   },
+   "rules": [
+    {
+     "name": "推理助手-模型重写",
+     "priority": 91,
+     "description": "chat 请求重写到按 reasoning 画像生成的池，动作值是模板注入的真实池名。",
+     "conditions": [
+      {
+       "type": "SERVICE_TYPE",
+       "operator": "EQUALS",
+       "value": "chat"
+      }
+     ],
+     "actions": [
+      {
+       "type": "TARGET_MODEL",
+       "modelName": "${poolName.chat}"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "internal-compliance",
+   "name": "内部合规",
+   "description": "不建新池，只生成一条严格全局限流规则，并关闭全局响应缓存（合规要求不留响应副本）；注意：套用会修改全局响应缓存配置。",
+   "useCases": [],
+   "selection": {
+    "useCases": [],
+    "serviceTypes": [],
+    "prefer": [],
+    "maxLatency": "",
+    "fallback": "first-available"
+   },
+   "pool": null,
+   "rules": [
+    {
+     "name": "内部合规-全局限流",
+     "priority": 8,
+     "description": "兜底限流，默认不启用任何池；阈值请按现场容量调整后再保留。",
+     "conditions": [
+      {
+       "type": "CLIENT_IP",
+       "operator": "CIDR_MATCH",
+       "value": "0.0.0.0/0"
+      }
+     ],
+     "actions": [
+      {
+       "type": "RATE_LIMIT",
+       "capacity": 200,
+       "rate": 10
+      }
+     ]
+    }
+   ],
+   "cache": {
+    "exact": {
+     "enabled": false
+    },
+    "semantic": {
+     "enabled": false,
+     "note": "合规场景建议缓存全部关闭，避免响应副本留存。"
+    }
+   }
+  },
+  {
+   "id": "high-availability",
+   "name": "高可用生产",
+   "description": "按低延迟要求（画像 low 档）选一个 chat 池，并给池加较宽限流护栏，适合作为生产主路径。",
+   "useCases": [
+    "生产对话"
+   ],
+   "selection": {
+    "useCases": [
+     "生产对话"
+    ],
+    "serviceTypes": [
+     "chat"
+    ],
+    "prefer": [],
+    "maxLatency": "low",
+    "fallback": "first-available"
+   },
+   "pool": {
+    "strategy": "weighted-random",
+    "namePattern": "scenario-ha-${serviceType}"
+   },
+   "rules": [
+    {
+     "name": "高可用生产-池级限流",
+     "priority": 88,
+     "description": "对生成池做每分钟 120 次 / 容量 2000 的令牌桶限流，可按现场容量调整。",
+     "conditions": [
+      {
+       "type": "MODEL_NAME",
+       "operator": "CONTAINS",
+       "value": "${poolName}"
+      }
+     ],
+     "actions": [
+      {
+       "type": "RATE_LIMIT",
+       "capacity": 2000,
+       "rate": 120
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }

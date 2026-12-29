@@ -4,6 +4,26 @@ English · [中文](CHANGELOG-ZH.md)
 
 This project follows Semantic Versioning. Only released capabilities are recorded here; see [README](README.md) for what comes next.
 
+## v0.5.0 — Stronger guardrails: prompt-injection defense, least privilege, output scanning, template market (2026-12-29)
+
+### What's new
+
+- **Prompt-injection detection (G10).** Requests pass an injection scan before reaching any model: six built-in rule families cover instruction override ("ignore previous instructions"), jailbreak phrasing, system-prompt probing, forged chat-control tokens, delimiter forgery and encoding obfuscation. Hits are **blocked by default** with a standard error response, or can be switched to log-only mode for false-positive tuning. Rules can be extended via config or disabled by id; scan failures fail open so the security layer never becomes an availability single point. Administrators see who injected what and when in the **alert center**, and can acknowledge, mute or resolve those alerts like any other.
+- **Output scanning (gray release, off by default).** The counterpart to injection detection: model output is scanned incrementally while streaming against the same rule set. Off by default; when enabled it starts in log-only mode, and you switch to blocking after false positives are acceptable. Deployments running the commercial content-moderation extension take over automatically and this capability steps aside.
+- **Sanitization and output-scan hits land in the alert center.** These two security event types were previously misrecorded as "system maintenance" (a known defect up to v0.4.5); they now persist under their correct types. **Historical mislabeled rows are not rewritten** — they remain identifiable via metadata but their stored type is left as-is.
+- **Template market.** "Tools → One-click scenario" grows from 4 built-in templates to 8 (low-cost chat, reasoning assistant, internal compliance, high-availability production). Some templates carry cache suggestions — applying them adjusts the (global) response-cache configuration, as noted in each template's description; semantic cache is shown as a suggestion only, since its behavior depends on the deployment.
+- **Least privilege (existing capability, now part of the release story).** Endpoints not registered in the authorization policy default to admin-only (fail-closed); platform-level operations (tenant management, cross-tenant usage statistics) require platform-admin scope so tenant admins cannot escalate; call-history request/response bodies are admin-only and every body access is itself audited. The code shipped in earlier releases; this version completes its acceptance and adds it to the release narrative.
+
+### Upgrade notes
+
+- **Upgrading from 0.4.5 runs two small database changes** (both embedded and PostgreSQL covered): the security-audit event whitelist grows by three types (injection detection, response sanitization, output scan), and the scenario-template table gains a column to persist cache suggestions (see Fixed below). Existing configuration, keys, usage and alert states are preserved.
+- Output scanning is off by default — upgrading changes nothing until you explicitly enable it in configuration and restart (startup-time configuration, same as injection detection; no hot reload yet).
+
+### Fixed
+
+- **Injection-hit and response-sanitization events are no longer misrecorded as "system maintenance"**: they were invisible in the alert center and security statistics while polluting the maintenance event stream. Unmappable event-type strings now leave the original name in metadata (rawEventType) for on-disk traceability.
+- **Template cache suggestions no longer vanish on persistence** (found during pre-release field testing): cache suggestions had no storage column, so they only existed in the built-in seed definitions — templates read back from the database never carried them, and applying a template never actually adjusted the cache configuration. Storage and read/write paths are now wired through. Existing rows are unaffected (the column stays empty and applying keeps cache config untouched) until the template is re-saved or overwritten with a built-in template.
+
 ## v0.4.5 — Easier to use: built-in AI assistant, visible prices, config that survives restarts (2026-12-23)
 
 ### What's new

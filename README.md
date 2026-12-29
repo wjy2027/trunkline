@@ -110,7 +110,7 @@ Enough talk — here is the actual console.
 
 ## Overall roadmap
 
-Here is the overall product roadmap. Many items are already available in 0.4.5 (see above); ones marked "pending" or "planned" are what later releases will add.
+Here is the overall product roadmap. Many items are already available in 0.5.0 (see above); ones marked "pending" or "planned" are what later releases will add.
 
 ### 1 · Simplicity — set up fast
 
@@ -119,7 +119,7 @@ Here is the overall product roadmap. Many items are already available in 0.4.5 (
 | One-click virtual models | Pick a purpose (say "customer support") and the system builds the model pool and routing rules for you | Available since 0.2.0 (scenario wizard) |
 | Capability profiles | A clear guide to what each mainstream model is good at, so you don't have to try them all | Available since 0.2.0 (built-in baseline + SPI override) |
 | Smarter onboarding | Paste a key and the system figures out which provider it belongs to | Pending |
-| Configuration templates | Common scenarios are pre-set — apply one with a single click | Pending |
+| Configuration templates | Common scenarios are pre-set — apply one with a single click | Available since 0.5.0 (8 built-in scenario templates + cache suggestions, under Tools → One-click scenario) |
 | Video / multimodal support | Not just text: images, audio and video too | Planned |
 
 ### 2 · Intelligence — route well
@@ -137,7 +137,8 @@ Here is the overall product roadmap. Many items are already available in 0.4.5 (
 | Capability | What it means in practice | Where it stands |
 |------------|---------------------------|-----------------|
 | Data &amp; content protection | Sensitive information in call records is masked automatically | In place |
-| Output safety scanning | Catch and block things a model should not say | Pending |
+| Prompt-injection detection | Requests carrying "ignore previous instructions" style phrasing are blocked at the door | Available since 0.5.0 (blocking by default, log-only mode optional) |
+| Output safety scanning | Catch and block things a model should not say | Available since 0.5.0 (gray release: off by default, log first then block) |
 | Call logging | Every call is recorded so you can investigate later | In place |
 
 ### 4 · Trust &amp; ecosystem — see clearly, grow freely
@@ -256,7 +257,7 @@ We move forward one release at a time. This is a rough outline, not a fixed prom
 | v0.2.5 | Multi-replica config hot-reload, hardened auth/audit and tracing (released)  |
 | v0.3.0 | See more clearly: smart alert diagnostics and usage dashboards (released) |
 | v0.4.5 | Better choices, easier to use: semantic routing, cost / latency optimization, semantic caching, built-in AI assistant (released) |
-| v0.5.0 | Stronger guardrails: injection and privilege-abuse protection |
+| v0.5.0 | Stronger guardrails: injection and privilege-abuse protection, output scanning, configuration templates (done) |
 | v0.6.0 | Smarter recovery: automatic fallback chains, A/B canary tuning |
 | v1.0.0 | More open: evaluation bench, tool gateway, multi-language SDK |
 
